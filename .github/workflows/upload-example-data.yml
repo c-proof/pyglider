@@ -1,0 +1,64 @@
+name: Upload example data
+
+# Copies the example-data tarball (see tests/_make_example_tarball.py) to the
+# cproof web server, where pyglider.example_data.get_example_data fetches it.
+#
+# Required repository secrets:
+#   CPROOF_DEPLOY_KEY    private SSH key whose public half is in
+#                        ~cproof/.ssh/authorized_keys on the server
+#   CPROOF_KNOWN_HOSTS   output of `ssh-keyscan -p 10220 cproof.uvic.ca`
+# Optional repository variable:
+#   CPROOF_HOST          defaults to cproof.uvic.ca
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+env:
+  SSH_PORT: 10220
+  REMOTE_USER: cproof
+  REMOTE_DIR: /home/cproof/public_html/pyglider/
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build tarball
+        run: python tests/_make_example_tarball.py dist-example | tee build.out
+      - name: Check hash matches pyglider/example_data.py
+        run: |
+          built=$(sed -n 's/^sha256: //p' build.out)
+          expected=$(sed -n "s/^EXAMPLE_DATA_SHA256 = '\(.*\)'/\1/p" pyglider/example_data.py)
+          echo "built:    $built"
+          echo "expected: $expected"
+          if [ "$built" != "$expected" ]; then
+            echo "::error::Example data changed. Bump EXAMPLE_DATA_VERSION and update EXAMPLE_DATA_SHA256 (python tests/_make_example_tarball.py)."
+            exit 1
+          fi
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.CPROOF_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CPROOF_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload (never overwrites an existing version)
+        env:
+          HOST: ${{ vars.CPROOF_HOST || 'cproof.uvic.ca' }}
+        run: |
+          f=$(ls dist-example/example-data-*.tar.gz)
+          name=$(basename "$f")
+          SSH="ssh -p $SSH_PORT -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          if $SSH "$REMOTE_USER@$HOST" "test -e '$REMOTE_DIR$name'"; then
+            echo "$name already on server; skipping (bump EXAMPLE_DATA_VERSION for new data)."
+          else
+            $SSH "$REMOTE_USER@$HOST" "mkdir -p '$REMOTE_DIR'"
+            rsync -v -e "$SSH" "$f" "$REMOTE_USER@$HOST:$REMOTE_DIR"
+          fi
