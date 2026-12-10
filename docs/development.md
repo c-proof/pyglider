@@ -165,3 +165,15 @@ matches the repo and workflow file name.
 ## Numerical tolerances
 
 Comparisons use `xarray.testing.assert_identical`, which requires exact bit-for-bit equality of all variable values and attributes. Time monotonicity is checked as a separate test. The `date_created`, `date_issued`, and `history` global attributes are excluded from comparison because they change on every run.
+
+## Example data
+
+The example data in `tests/example-data/` is what the getting-started pages use.  Users get it with `pyglider.example_data.get_example_data()`, which downloads a versioned, checksummed tarball from the cproof web server (`EXAMPLE_DATA_BASE_URL` in `pyglider/example_data.py`).
+
+When the contents of `tests/example-data/` change (raw files, YAMLs, or process scripts):
+
+1. Bump `EXAMPLE_DATA_VERSION` in `pyglider/example_data.py`.  A new file name means older pyglider releases keep downloading the data they expect.
+2. Run `python tests/_make_example_tarball.py` and paste the printed hash into `EXAMPLE_DATA_SHA256`.  The tarball is reproducible, so the hash only depends on the tracked files.
+3. Publish a release, or run the "Upload example data" workflow by hand.  It rebuilds the tarball, fails if the hash does not match `EXAMPLE_DATA_SHA256`, and copies it to the server without overwriting an existing version.
+
+The workflow needs the repository secrets `CPROOF_DEPLOY_KEY` (a private SSH key whose public half is in `authorized_keys` for the `cproof` user) and `CPROOF_KNOWN_HOSTS` (the output of `ssh-keyscan -p 10220 cproof.uvic.ca`).

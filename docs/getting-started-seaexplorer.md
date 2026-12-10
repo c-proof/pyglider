@@ -4,18 +4,15 @@
 
 SeaExplorers send back and record two main types of files, glider files (`*.gli.*`) that contain glider navigation information, and payload files (`*.pld1.*`) that contain the science data. These can be subset files, `*.sub.*` that Alseamar decimates for transmission, or they can be full resolution files from the glider (`*.raw.*`), offloaded post mission. The raw or subset files need to be made available in a single directory for `pyglider` to process.
 
-You can download a tarball of the example data directly from this documentation site:
-[example-data.tar.gz](https://pyglider.readthedocs.io/en/stable/example-data.tar.gz)
-
-Extract it with `tar xzf example-data.tar.gz`, which will add a local directory `example-data` to your current directory.
-
-Alternatively, use the Python helper (requires `pooch`):
+You can download the example data with the Python helper (requires `pooch`, which is a pyglider dependency):
 
 ```python
 import pyglider.example_data as pexamp
 
 pexamp.get_example_data('./')
 ```
+
+This fetches a checksummed tarball from the cproof web server (cached locally after the first download) and adds a local directory `example-data` to your current directory.  The files used below are in `example-data/example-seaexplorer/`.  They are also browsable in the [pyglider repository](https://github.com/c-proof/pyglider/tree/main/tests/example-data/example-seaexplorer).
 
 ## Make a deployment configuration file
 
