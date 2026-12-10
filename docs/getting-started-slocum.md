@@ -6,18 +6,15 @@ Slocum gliders have 4 types of files. For telemetry data there are `*.tbd` files
 
 Slocum gliders also have a sensor cache file `*.cac`, all of which have randomized names. These are needed by the processing, and are usually stored in a separate cache directory.
 
-You can download example data as a tarball from this documentation site:
-[example-data.tar.gz](https://pyglider.readthedocs.io/en/stable/example-data.tar.gz)
-
-Extract it with `tar xzf example-data.tar.gz`, which will add a local directory `example-data` to your current directory.
-
-Alternatively, use the Python helper (requires `pooch`):
+You can download the example data with the Python helper (requires `pooch`, which is a pyglider dependency):
 
 ```python
 import pyglider.example_data as pexamp
 
 pexamp.get_example_data('./')
 ```
+
+This fetches a checksummed tarball from the cproof web server (cached locally after the first download) and adds a local directory `example-data` to your current directory.  The files used below are in `example-data/example-slocum/`.  They are also browsable in the [pyglider repository](https://github.com/c-proof/pyglider/tree/main/tests/example-data/example-slocum).
 
 ## Make a deployment configuration file
 
