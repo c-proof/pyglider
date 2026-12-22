@@ -995,7 +995,7 @@ def binary_to_timeseries(
             val = convert(val)
             ncvar[name]['method'] = 'linear fill'
         else:
-            ValueError(f'{sensorname} not in science or eng parameter names')
+            raise ValueError(f'{sensorname} not in science or eng parameter names')
 
         # make the attributes:
         ncvar[name]['coordinates'] = 'time'
