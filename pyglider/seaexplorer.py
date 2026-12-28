@@ -276,11 +276,32 @@ def merge_parquet(indir, outdir, deploymentyaml, incremental=False, kind='raw'):
     outgli = outdir + '/' + id + '-rawgli.parquet'
     outpld = outdir + '/' + id + '-' + kind + 'pld.parquet'
 
-    _log.info('Opening *.gli.sub.*.parquet multi-file dataset from %s', indir)
-    files = sorted(glob.glob(indir + '/*.gli.sub.*.parquet'))
+    # Navigation files are usually gli.sub, but some gliders write gli.raw. This
+    # is independent of *kind*, which only applies to the payload files.
+    subfiles = sorted(glob.glob(indir + '/*.gli.sub.*.parquet'))
+    rawfiles = sorted(glob.glob(indir + '/*.gli.raw.*.parquet'))
+    files = subfiles or rawfiles
     if not files:
         _log.warning(f'No *gli*.parquet files found in {indir}')
         return False
+    glikind = 'sub' if subfiles else 'raw'
+    _log.info(
+        'Opening *.gli.%s.*.parquet multi-file dataset from %s', glikind, indir
+    )
+    if subfiles:
+        subnames = {os.path.basename(f) for f in subfiles}
+        skipped = [
+            f
+            for f in rawfiles
+            if os.path.basename(f).replace('.gli.raw.', '.gli.sub.') not in subnames
+        ]
+        if skipped:
+            _log.warning(
+                'Using gli.sub files; skipping %d gli.raw files with no matching '
+                'gli.sub file: %s',
+                len(skipped),
+                skipped,
+            )
     # lets figure out what columns to read for situations where the number of columns changes:
     gli0 = pl.read_parquet(files[0])
     gli1 = pl.read_parquet(files[-1])
