@@ -364,8 +364,7 @@ def get_derived_eos_raw(ds, varnames=None):
         ds['potential_density'] = (('time'),
                 1000 + gsw.density.sigma0(sa, ct).values)
     - *density*::
-        ds['density'] = (('time'), gsw.density.rho(
-            ds.salinity, ds.temperature, ds.pressure).values)
+        ds['density'] = (('time'), gsw.density.rho(sa, ct, ds.pressure).values)
     - *potential_temperature*::
         ds['potential_temperature'] = (('time'), gsw.conversions.pt0_from_t(
             ds.salinity, ds.temperature, ds.pressure).values)
@@ -440,7 +439,7 @@ def get_derived_eos_raw(ds, varnames=None):
 
     ds['density'] = (
         ('time'),
-        gsw.density.rho(ds.salinity, ds[temperature], ds[pressure]).values,
+        gsw.density.rho(sa, ct, ds[pressure]).values,
     )
     attrs = collections.OrderedDict(
         [
