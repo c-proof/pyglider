@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -79,6 +80,47 @@ def test_merge_rawnc():
     )
     assert result_default is False
     assert result_sub is True
+
+
+def _convert_and_merge(tmp_path, gli_names):
+    # Process the example segment with its gli.sub file copied to each of gli_names
+    raw = Path('tests/data/realtime_raw')
+    rawdir = tmp_path / 'raw'
+    rawncdir = tmp_path / 'rawnc'
+    rawdir.mkdir(parents=True)
+    shutil.copy(raw / 'sea035.12.pld1.sub.36', rawdir)
+    for name in gli_names:
+        shutil.copy(raw / 'sea035.12.gli.sub.36', rawdir / name)
+
+    assert seaexplorer.raw_to_rawnc(f'{rawdir}/', f'{rawncdir}/', None)
+    assert seaexplorer.merge_parquet(
+        f'{rawncdir}/',
+        f'{rawncdir}/',
+        str(example_dir / 'example-seaexplorer/deploymentRealtime.yml'),
+        kind='sub',
+    )
+    (merged,) = rawncdir.glob('*-rawgli.parquet')
+    return pl.read_parquet(merged)
+
+
+def test_merge_gli_raw(tmp_path):
+    # Some gliders write gli.raw instead of gli.sub navigation files. This is the
+    # gli.sub example file renamed, not real gli.raw data.
+    from_sub = _convert_and_merge(tmp_path / 'sub', ['sea035.12.gli.sub.36'])
+    from_raw = _convert_and_merge(tmp_path / 'raw', ['sea035.12.gli.raw.36'])
+    assert len(from_raw) > 0
+    assert from_raw.equals(from_sub)
+
+
+def test_merge_gli_mixed(tmp_path, caplog):
+    # gli.sub is used if present, with a warning for segments that only have gli.raw
+    names = ['sea035.12.gli.sub.36', 'sea035.12.gli.raw.36', 'sea035.12.gli.raw.37']
+    with caplog.at_level('WARNING', logger='pyglider.seaexplorer'):
+        merged = _convert_and_merge(tmp_path, names)
+    assert merged['fnum'].unique().to_list() == [36]
+    assert 'skipping 1 gli.raw files' in caplog.text
+    assert 'sea035.0012.gli.raw.0037.parquet' in caplog.text
+    assert 'sea035.0012.gli.raw.0036.parquet' not in caplog.text
 
 
 def test__remove_fill_values():
