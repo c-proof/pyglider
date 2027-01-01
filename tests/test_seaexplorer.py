@@ -54,6 +54,18 @@ def test_raw_to_rawnc():
     assert result_strict is False
 
 
+def test_raw_to_rawnc_late_float(tmp_path):
+    values = [0] * 120 + [2.22e-101] * 30
+    rows = [f'21/07/2019 23:25:00.000;{value}' for value in values]
+    raw_file = tmp_path / 'sea035.12.pld1.sub.36'
+    raw_file.write_text('\n'.join(['PLD_REALTIMECLOCK;MR1000G-RDL_EPS2', *rows]))
+
+    assert seaexplorer.raw_to_rawnc(f'{tmp_path}/', f'{tmp_path}/rawnc/', None)
+
+    result = pl.read_parquet(tmp_path / 'rawnc/sea035.0012.pld1.sub.0036.parquet')
+    assert result['MR1000G-RDL_EPS2'].to_list() == values
+
+
 def test__needsupdating():
     ftype = 'pld1'
     fin = 'tests/data/realtime_raw/sea035.12.pld1.sub.36'
